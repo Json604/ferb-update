@@ -1,0 +1,88 @@
+# FERB's list of checked Codex and Claude Code versions (runtimes/runtimes.json and its signature).
+# A version reaches this repo's runtimes-candidates branch only after FERB's own check passed it. This job then waits
+# for the owner's approval (environment runtimes-publish), adds the approved versions to the list, raises its serial,
+# signs it with the list's own Ed25519 key (secret RUNTIMES_SIGNING_KEY, never the app update key) and publishes it on
+# main, where installed FERBs read it once a day.
+name: Publish AI programs list
+
+on:
+  push:
+    branches: [runtimes-candidates]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: runtimes-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: runtimes-publish
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main
+      - uses: actions/checkout@v4
+        with:
+          ref: runtimes-candidates
+          path: cand
+      - name: What passed FERB's check
+        run: |
+          for f in cand/candidates/*.json; do
+            python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); v=d["verdict"]; print("==", d["program"], d["entry"]["version"], "pass" if v["pass"] else "FAIL"); [print("  ", x.get("level"), x.get("check", ""), "-", x.get("message", "")[:200]) for x in v.get("findings", []) if x.get("level") != "info"]' "$f"
+          done
+      - name: Add them to the list
+        run: |
+          python3 - <<'PY'
+          import json, glob, datetime, os
+          path = "main/runtimes/runtimes.json"
+          if os.path.exists(path):
+              lst = json.load(open(path))
+          else:
+              lst = {"schema": 1, "serial": 0, "published": "", "programs": {}}
+          added = 0
+          for f in sorted(glob.glob("cand/candidates/*.json")):
+              d = json.load(open(f))
+              if not d["verdict"]["pass"]:
+                  continue
+              p = lst["programs"].setdefault(d["program"], {"versions": [], "withdrawn": []})
+              e = d["entry"]
+              if e["version"] in p["withdrawn"]:
+                  continue
+              if any(v["version"] == e["version"] and v["platform"] == e["platform"] for v in p["versions"]):
+                  continue
+              p["versions"].append(e)
+              added += 1
+          for p in lst["programs"].values():
+              p["versions"].sort(key=lambda v: tuple(int(x) for x in v["version"].split(".")))
+          if added == 0 and os.path.exists(path):
+              print("nothing new"); open(os.environ["GITHUB_ENV"], "a").write("NOTHING=1\n")
+          else:
+              lst["serial"] += 1
+              lst["published"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+              os.makedirs("main/runtimes", exist_ok=True)
+              open(path, "w").write(json.dumps(lst, indent=1) + "\n")
+              print("serial", lst["serial"], "added", added)
+          PY
+      - name: Sign and publish
+        if: env.NOTHING != '1'
+        env:
+          KEY: ${{ secrets.RUNTIMES_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key=$(mktemp)
+          printf '%s\n' "$KEY" > "$key"
+          openssl pkeyutl -sign -inkey "$key" -rawin -in main/runtimes/runtimes.json -out sig.bin
+          rm -f "$key"
+          base64 -w0 sig.bin > main/runtimes/runtimes.json.sig
+          echo >> main/runtimes/runtimes.json.sig
+          cd main
+          git add runtimes
+          git -c user.name="FERB runtimes list" -c user.email="runtimes-list@users.noreply.github.com" \
+            commit --quiet -m "AI programs list: serial $(python3 -c 'import json; print(json.load(open("runtimes/runtimes.json"))["serial"])')"
+          git push --quiet origin main
