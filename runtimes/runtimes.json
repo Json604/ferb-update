@@ -1,0 +1,24 @@
+{
+ "schema": 1,
+ "serial": 1,
+ "published": "2026-12-15T15:00:43Z",
+ "programs": {
+  "claude": {
+   "versions": [
+    {
+     "version": "2.1.347",
+     "platform": "darwin-arm64",
+     "url": "https://registry.npmjs.org/@anthropic-ai/claude-code-darwin-arm64/-/claude-code-darwin-arm64-2.1.347.tgz",
+     "sha256": "4924c4953c24585622a43c3c6d006771ab4f1da42fbb8c51dc3d4aee3a25af12",
+     "size": 153496396,
+     "team_id": "Q6L2SF6YDW",
+     "executable": "claude",
+     "executable_sha256": "5dc9dac5dede526b8c9fc7b8cceebc3c8b731f0bf705ba59b569897412894e57",
+     "min_ferb": "0.28.2",
+     "max_ferb": null
+    }
+   ],
+   "withdrawn": []
+  }
+ }
+}
