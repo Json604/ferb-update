@@ -1,13 +1,15 @@
 # FERB's list of checked Codex and Claude Code versions (runtimes/runtimes.json and its signature).
-# A version reaches this repo's runtimes-candidates branch only after FERB's own check passed it. This job then waits
-# for the owner's approval (environment runtimes-publish), adds the approved versions to the list, raises its serial,
-# signs it with the list's own Ed25519 key (secret RUNTIMES_SIGNING_KEY, never the app update key) and publishes it on
-# main, where installed FERBs read it once a day.
+# A version reaches this repo's runtimes-candidates branch only after FERB's own check passed it. Every six hours (and
+# when started by hand) this workflow, run from main, looks whether that branch holds a passed version the list doesn't
+# have yet; only then does its publish job wait for the owner's approval (environment runtimes-publish), add the
+# approved versions to the list, raise its serial, sign it with the list's own Ed25519 key (secret
+# RUNTIMES_SIGNING_KEY, never the app update key) and publish it on main, where installed FERBs read it once a day.
+# It runs from main only: what holds the signing key is always main's workflow file, never one pushed elsewhere.
 name: Publish AI programs list
 
 on:
-  push:
-    branches: [runtimes-candidates]
+  schedule:
+    - cron: "47 */6 * * *"
   workflow_dispatch:
 
 permissions:
@@ -18,7 +20,49 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  waiting:
+    # no key and no approval here: only whether a passed version waits that the list doesn't have
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      new: ${{ steps.look.outputs.new }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main
+      - id: look
+        name: A passed version the list doesn't have yet?
+        run: |
+          set -euo pipefail
+          if ! git ls-remote --exit-code --heads "https://github.com/${{ github.repository }}" runtimes-candidates >/dev/null; then
+            echo "no candidates branch"; echo "new=0" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          git clone --quiet --depth 1 --branch runtimes-candidates "https://github.com/${{ github.repository }}" cand
+          python3 - <<'PY'
+          import json, glob, os
+          path = "main/runtimes/runtimes.json"
+          lst = json.load(open(path)) if os.path.exists(path) else {"programs": {}}
+          new = []
+          for f in sorted(glob.glob("cand/candidates/*.json")):
+              d = json.load(open(f))
+              if not d["verdict"]["pass"]:
+                  continue
+              p = lst["programs"].get(d["program"], {"versions": [], "withdrawn": []})
+              e = d["entry"]
+              if e["version"] in p.get("withdrawn", []):
+                  continue
+              if any(v["version"] == e["version"] and v["platform"] == e["platform"] for v in p.get("versions", [])):
+                  continue
+              new.append(f"{d['program']} {e['version']}")
+          print("waiting:", ", ".join(new) if new else "nothing new")
+          open(os.environ["GITHUB_OUTPUT"], "a").write(f"new={1 if new else 0}\n")
+          PY
+
   publish:
+    needs: waiting
+    if: needs.waiting.outputs.new == '1'
     runs-on: ubuntu-latest
     environment: runtimes-publish
     steps:
