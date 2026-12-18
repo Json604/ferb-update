@@ -1,0 +1,53 @@
+{
+ "program": "claude",
+ "entry": {
+  "version": "2.1.348",
+  "platform": "darwin-arm64",
+  "url": "https://registry.npmjs.org/@anthropic-ai/claude-code-darwin-arm64/-/claude-code-darwin-arm64-2.1.348.tgz",
+  "sha256": "d1a81e0cae8b5e470e6763608d5acc1fad0437a19113451b4da0b4d127b13d55",
+  "size": 154501187,
+  "team_id": "Q6L2SF6YDW",
+  "executable": "claude",
+  "executable_sha256": "a95db1e78c6bc8c8554f5b88f3db8876b0990f60947bfc394bfd6aab237dedfc",
+  "min_ferb": "0.28.3",
+  "max_ferb": null
+ },
+ "verdict": {
+  "program": "claude",
+  "version": "2.1.348",
+  "pinned": "2.1.346",
+  "pass": true,
+  "findings": [
+   {
+    "level": "info",
+    "check": "flags",
+    "message": "--help lists all 16 flags FERB passes"
+   },
+   {
+    "level": "info",
+    "check": "env",
+    "message": "the program names all 16 environment switches FERB sets"
+   },
+   {
+    "level": "info",
+    "check": "protocol",
+    "message": "the program names all 21 control and message names FERB reads"
+   },
+   {
+    "level": "info",
+    "check": "stand-in claude-sonnet-5-5 (plain)",
+    "message": "tools ['mcp__ferb__memory_read', 'mcp__ferb__trail_query']; cache breakpoints ['system[1]:1h', 'messages[0].content[1]:1h', 'messages[1].content[0]:5m']; typed answer as None; requests ['POST /v1/messages']"
+   },
+   {
+    "level": "info",
+    "check": "stand-in claude-sonnet-5-5 (typed)",
+    "message": "tools ['StructuredOutput', 'mcp__ferb__memory_read', 'mcp__ferb__trail_query']; cache breakpoints ['system[1]:1h', 'messages[0].content[1]:1h', 'messages[1].content[0]:5m']; typed answer as StructuredOutput tool; requests ['POST /v1/messages']"
+   },
+   {
+    "level": "info",
+    "check": "stand-in control",
+    "message": "with Claude Code's own tools on the request offers 22 more (Agent, Bash, CronCreate, CronDelete, CronList, Edit, \u2026); FERB's --tools \"\" removes them"
+   }
+  ]
+ }
+}
