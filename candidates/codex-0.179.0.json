@@ -1,0 +1,73 @@
+{
+ "program": "codex",
+ "entry": {
+  "version": "0.179.0",
+  "platform": "darwin-arm64",
+  "url": "https://registry.npmjs.org/@openai/codex/-/codex-0.179.0-darwin-arm64.tgz",
+  "sha256": "0877c27c872a62c2eddf45f7d55653fea678608c65bf58393450a11d54eaf93f",
+  "size": 146070789,
+  "team_id": "2DC432GLL2",
+  "executable": "vendor/aarch64-apple-darwin/bin/codex",
+  "executable_sha256": "dff4bebb18d09865a49a8175b4872cbeebeef752e60cdce0d061fa94ad5ab7bf",
+  "min_ferb": "0.28.3",
+  "max_ferb": null
+ },
+ "verdict": {
+  "program": "codex",
+  "version": "0.179.0",
+  "pinned": "0.177.4",
+  "pass": true,
+  "findings": [
+   {
+    "level": "info",
+    "check": "features",
+    "message": "FERB disables skill_search, which this Codex lists as removed"
+   },
+   {
+    "level": "warn",
+    "check": "features",
+    "message": "on by default here and not in the pinned version: external_agent_memory_import, tui_extensions_statusline, tui_multi_backend (the stand-in run shows whether any adds a tool the model sees)"
+   },
+   {
+    "level": "info",
+    "check": "features",
+    "message": "5 new feature names: chatgpt_account_switching, host_skills_read, pathless_host_skills, prefer_search_mcp, reuse_executor_config_for_mcp"
+   },
+   {
+    "level": "info",
+    "check": "startup",
+    "message": "--strict-config --print-startup-config took FERB's supervisor and worker settings and the locked catalog"
+   },
+   {
+    "level": "info",
+    "check": "protocol",
+    "message": "the 7 requests FERB sends, the 6 notifications and item kinds it reads and the fields it sends are all still there"
+   },
+   {
+    "level": "info",
+    "check": "stand-in",
+    "message": "gpt-6.3-astra offers the same tools as on 0.177.4: list_mcp_resource_templates, list_mcp_resources, mcp__ferb.memory_read, mcp__ferb.trail_query, read_mcp_resource"
+   },
+   {
+    "level": "info",
+    "check": "tool server",
+    "message": "a failing required server refuses the thread; the warm-up's thread opens without it"
+   },
+   {
+    "level": "info",
+    "check": "input cap",
+    "message": "turn/start takes 1048576 characters and refuses 1048577 (input_too_large, max_chars), as FERB's MAX_INPUT_CHARS says"
+   },
+   {
+    "level": "info",
+    "check": "stand-in control",
+    "message": "without the lockdown the request offers clock.sleep, collaboration.followup_task, collaboration.interrupt_agent, collaboration.list_agents, collaboration.send_message, collaboration.spawn_agent, collaboration.wait_agent, exec, list_agent_models, send_message_to_user_async, wait (the lockdown removes them)"
+   },
+   {
+    "level": "info",
+    "check": "stand-in",
+    "message": "models run: gpt-6.3-astra, gpt-6.2-sol, gpt-6.2-astra, gpt-6-astra, gpt-6.1-sol, gpt-6.1-terra, gpt-6-sol, gpt-6-luna, gpt-5.6-sol, gpt-5.6-terra, gpt-5.6-luna, gpt-5.5; request bodies' encodings ['zstd']"
+   }
+  ]
+ }
+}
